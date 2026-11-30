@@ -1,0 +1,6 @@
+{
+  "name": "aurak-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}
