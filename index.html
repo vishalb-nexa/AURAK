@@ -37,7 +37,7 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 window.DASH_TODAY = ''; // empty = use the viewer's real date
 window.dash = (function () {
   var IDS = ['m_daily','m_ads_daily','m_platform_daily','m_device_daily','m_gender_daily','m_reach','m_regions',
-    'g_daily','g_adgroups_daily','g_ads_daily','g_ad_labels','g_keywords_daily','g_device_daily','g_gender_daily'];
+    'g_daily','g_adgroups_daily','g_ads_daily','g_ad_labels','g_keywords_daily','g_device_daily','g_gender_daily','crm_leads'];
   var cache = {}, listeners = [], params = {}, defaults = {}, queued = false;
   function fire() {
     if (queued) return; queued = true;
@@ -195,6 +195,15 @@ select.nx-field { min-width: 200px; max-width: 320px; }
 .nx-insight b, .nx .nx-insight b { font-weight: 600; }
 .nx-table td .kw-mt { display: block; font-size: 11px; font-weight: 400; color: var(--color-fg-muted); }
 .nx-tablewrap.short { max-height: 360px; }
+.nx [hidden] { display: none !important; }
+.nx { --crm-g: #9354FF; --crm-m: #E0A02A; }
+@media (prefers-color-scheme: dark) { .nx { --crm-m: #CC8F22; } }
+.nx-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--color-fg-muted); }
+.nx-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.nx-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.nx-table tr.is-total td { font-weight: 600; border-top: 2px solid var(--color-border-line); }
+.nx-table td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.nx-stagebar { display: inline-block; height: 6px; border-radius: 3px; background: var(--nx-purple); opacity: .85; vertical-align: middle; margin-left: 8px; }
 </style>
 
 <div class="nx">
@@ -209,6 +218,7 @@ select.nx-field { min-width: 200px; max-width: 320px; }
     <button class="nx-tab" role="tab" id="tab-overview" data-tab="overview" aria-selected="true">Overview</button>
     <button class="nx-tab" role="tab" id="tab-meta" data-tab="meta" aria-selected="false">Meta Ads</button>
     <button class="nx-tab" role="tab" id="tab-google" data-tab="google" aria-selected="false">Google Ads</button>
+    <button class="nx-tab" role="tab" id="tab-crm" data-tab="crm" aria-selected="false">CRM leads <span class="nx-pill">Meritto</span></button>
   </nav>
 
   <section class="nx-filters" id="filters" aria-label="Filters">
@@ -370,6 +380,130 @@ select.nx-field { min-width: 200px; max-width: 320px; }
     </section>
   </div>
 
+  <div id="crm-panel" role="tabpanel" aria-labelledby="tab-crm" hidden>
+    <div class="nx-kpis" id="crm-kpis" data-source="crm_leads m_daily g_daily">
+      <div class="nx-kpi"><span class="nx-label">CRM leads</span><span class="nx-kpi-val dash-skeleton" data-c="leads">—</span><span class="nx-kpi-note" data-cn="leads"></span></div>
+      <div class="nx-kpi is-key"><span class="nx-label">Hot / Warm / Converted</span><span class="nx-kpi-val dash-skeleton" data-c="quality">—</span><span class="nx-kpi-note" data-cn="quality"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Converted</span><span class="nx-kpi-val dash-skeleton" data-c="converted">—</span><span class="nx-kpi-note" data-cn="converted"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Cost per CRM lead</span><span class="nx-kpi-val dash-skeleton" data-c="cpl">—</span><span class="nx-kpi-note" data-cn="cpl"></span></div>
+      <div class="nx-kpi is-key"><span class="nx-label">Cost per quality lead</span><span class="nx-kpi-val dash-skeleton" data-c="cpq">—</span><span class="nx-kpi-note" data-cn="cpq"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Not yet contacted</span><span class="nx-kpi-val dash-skeleton" data-c="open">—</span><span class="nx-kpi-note" data-cn="open"></span></div>
+      <div class="nx-kpi"><span class="nx-label">CRM vs ad-platform leads</span><span class="nx-kpi-val dash-skeleton" data-c="match">—</span><span class="nx-kpi-note" data-cn="match"></span></div>
+    </div>
+
+    <div class="nx-kpis" id="crm-stage-kpis" data-source="crm_leads" style="margin-top:12px">
+      <div class="nx-kpi"><span class="nx-label">Hot</span><span class="nx-kpi-val dash-skeleton" data-cs="Hot">—</span><span class="nx-kpi-note" data-csn="Hot"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Warm</span><span class="nx-kpi-val dash-skeleton" data-cs="Warm">—</span><span class="nx-kpi-note" data-csn="Warm"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Cold</span><span class="nx-kpi-val dash-skeleton" data-cs="Cold">—</span><span class="nx-kpi-note" data-csn="Cold"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Uncontacted</span><span class="nx-kpi-val dash-skeleton" data-cs="Uncontacted">—</span><span class="nx-kpi-note" data-csn="Uncontacted"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Deferred</span><span class="nx-kpi-val dash-skeleton" data-cs="Deferred">—</span><span class="nx-kpi-note" data-csn="Deferred"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Unqualified</span><span class="nx-kpi-val dash-skeleton" data-cs="Unqualified">—</span><span class="nx-kpi-note" data-csn="Unqualified"></span></div>
+      <div class="nx-kpi"><span class="nx-label">Duplicate</span><span class="nx-kpi-val dash-skeleton" data-cs="Duplicate">—</span><span class="nx-kpi-note" data-csn="Duplicate"></span></div>
+    </div>
+
+    <section class="nx-card nx-section" id="crm-highlights">
+      <p class="nx-label">Insights</p>
+      <h2 class="nx-h2" style="margin-bottom:16px">What the CRM shows</h2>
+      <ul class="nx-hl" id="crm-hl" data-source="crm_leads m_daily g_daily"></ul>
+    </section>
+
+    <section class="nx-card nx-section" id="crm-sources">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">Lead quality by source</p>
+        <h2 class="nx-h2">n-google vs n-meta</h2>
+        <p class="nx-note">Selected period. Ad spend and platform leads come from the matching ad account (n-google ↔ Google Ads, n-meta ↔ Meta Ads).</p>
+      </div></div>
+      <div class="nx-tablewrap short" id="crm-src-wrap" data-source="crm_leads m_daily g_daily"><table class="nx-table" id="crm-src-table"><thead></thead><tbody></tbody></table></div>
+      <p class="nx-insight" id="crm-src-insight"></p>
+    </section>
+
+    <section class="nx-card nx-section" id="crm-src-g">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">n-google</p>
+        <h2 class="nx-h2">n-google leads by campaign</h2>
+        <p class="nx-note">Selected period. Google Ads spend and form leads matched to the campaign Meritto recorded on each lead (via the ad ID or UTM campaign). Current Meritto stage of each lead.</p>
+      </div></div>
+      <div class="nx-tablewrap" id="crm-g-wrap" data-source="crm_leads g_daily"><table class="nx-table" id="crm-g-table"><thead></thead><tbody></tbody></table></div>
+      <p class="nx-insight" id="crm-g-insight"></p>
+    </section>
+
+    <section class="nx-card nx-section" id="crm-src-m">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">n-meta</p>
+        <h2 class="nx-h2">n-meta leads by campaign</h2>
+        <p class="nx-note">Selected period. Meta Ads spend and lead-form leads matched to the campaign Meritto recorded on each lead. Current Meritto stage of each lead.</p>
+      </div></div>
+      <div class="nx-tablewrap" id="crm-m-wrap" data-source="crm_leads m_daily"><table class="nx-table" id="crm-m-table"><thead></thead><tbody></tbody></table></div>
+      <p class="nx-insight" id="crm-m-insight"></p>
+    </section>
+
+    <section class="nx-card nx-section" id="crm-platforms">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">Cost per lead by platform</p>
+        <h2 class="nx-h2">Platform-wise CPL: ad platforms vs Meritto</h2>
+        <p class="nx-note">Selected period. Platform CPL uses leads reported by Meta and Google Ads; CRM CPL uses leads that reached Meritto. Leads with no platform field in Meritto are shown on their own row.</p>
+      </div></div>
+      <div class="nx-tablewrap" id="crm-plat-wrap" data-source="crm_leads m_platform_daily g_daily"><table class="nx-table" id="crm-plat-table"><thead></thead><tbody></tbody></table></div>
+      <p class="nx-insight" id="crm-plat-insight"></p>
+    </section>
+
+    <section class="nx-card nx-section" id="crm-breakdown">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">Tracking breakdown</p>
+        <h2 class="nx-h2" id="crm-bd-title">CRM lead quality by campaign</h2>
+        <p class="nx-note" id="crm-bd-note">From the GTM/UTM fields Meritto stores on each lead. Selected period; click a column to sort.</p>
+      </div>
+      <div class="nx-chips" id="crm-dims" role="group" aria-label="Breakdown">
+        <button class="nx-chip" data-dim="campaign">Campaign</button>
+        <button class="nx-chip" data-dim="ad_group">Ad set / ad group</button>
+        <button class="nx-chip" data-dim="ad">Ad</button>
+        <button class="nx-chip" data-dim="keyword">Keyword</button>
+        <button class="nx-chip" data-dim="platform">Platform</button>
+        <button class="nx-chip" data-dim="placement">Placement</button>
+        <button class="nx-chip" data-dim="network">Network</button>
+        <button class="nx-chip" data-dim="match_type">Match type</button>
+        <button class="nx-chip" data-dim="device">Device</button>
+        <button class="nx-chip" data-dim="utm_campaign">UTM campaign</button>
+      </div></div>
+      <div class="nx-tablewrap" id="crm-bd-wrap" data-source="crm_leads"><table class="nx-table" id="crm-bd-table"><thead></thead><tbody></tbody></table></div>
+      <p class="nx-insight" id="crm-bd-insight"></p>
+    </section>
+
+    <div class="nx-grid">
+      <section class="nx-card" id="crm-trend">
+        <div class="nx-card-head"><div>
+          <p class="nx-label">Trend</p>
+          <h2 class="nx-h2">CRM leads per day</h2>
+          <p class="nx-note">By registration date in Meritto</p>
+        </div>
+        <div class="nx-legend"><span><i style="background:var(--crm-g)"></i>n-google</span><span><i style="background:var(--crm-m)"></i>n-meta</span></div></div>
+        <div class="nx-chart" id="crm-chart" data-source="crm_leads"></div>
+      </section>
+      <section class="nx-card" id="crm-stages">
+        <div class="nx-card-head"><div>
+          <p class="nx-label">Pipeline</p>
+          <h2 class="nx-h2">Leads by stage</h2>
+          <p class="nx-note">Current Meritto stage of the leads registered in the selected period</p>
+        </div></div>
+        <div class="nx-tablewrap" id="crm-stage-wrap" data-source="crm_leads"><table class="nx-table" id="crm-stage-table"><thead></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+
+    <section class="nx-card nx-section" id="crm-months">
+      <div class="nx-card-head"><div>
+        <p class="nx-label">Month by month</p>
+        <h2 class="nx-h2">Monthly CRM summary</h2>
+        <p class="nx-note">All months with n-google or n-meta leads, whatever the date filter. The current month runs to the latest pull.</p>
+      </div></div>
+      <div class="nx-tablewrap short" id="crm-month-wrap" data-source="crm_leads m_daily g_daily"><table class="nx-table" id="crm-month-table"><thead></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="nx-card nx-section">
+      <p class="nx-label">Definitions</p>
+      <p class="nx-note" id="crm-defs" style="margin-top:8px"></p>
+    </section>
+  </div>
+
   <footer class="nx-foot">
     <span id="foot-period">Prepared by NEXA</span>
     <span id="foot-updated">Meta Ads · Google Ads</span>
@@ -497,7 +631,7 @@ select.nx-field { min-width: 200px; max-width: 320px; }
     Object.keys(SORTS).forEach((k) => delete SORTS[k]); draw();
   });
   const showTab = (t) => {
-    tab = CH[t] ? t : 'overview';
+    tab = CH[t] || t === 'crm' ? t : 'overview';
     document.querySelectorAll('.nx-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     document.getElementById('panel').setAttribute('aria-labelledby', 'tab-' + tab);
     Object.values(searches).forEach((el) => { el.value = ''; });
@@ -666,6 +800,17 @@ select.nx-field { min-width: 200px; max-width: 320px; }
   const draw = () => {
     const p = dash.params();
     const camp = campOf();
+    const isCrm = tab === 'crm';
+    document.getElementById('panel').hidden = isCrm;
+    document.getElementById('crm-panel').hidden = !isCrm;
+    if (isCrm) {
+      document.querySelectorAll('#presets [data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === p.preset)));
+      showDates();
+      document.getElementById('fg-camp').hidden = true;
+      setSrc('takeaway', ['crm_leads', 'm_daily', 'g_daily']);
+      drawCrm(p);
+      return;
+    }
     const cfg = CH[tab];
     const L = cfg.lbl;
     document.querySelectorAll('#presets [data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === p.preset)));
@@ -984,9 +1129,481 @@ select.nx-field { min-width: 200px; max-width: 320px; }
     setInsight('kw-insight', st === 'ok' ? insightParts(rows, (r) => '“' + r.keyword + '”', 'the keywords') : null);
   };
 
+
+  // ---------- CRM leads tab (Meritto, n-google / n-meta) ----------
+  const STAGES = ['Untouched', 'Uncontacted', 'Cold', 'Warm', 'Hot', 'Unqualified', 'Deferred', 'Duplicate', 'Converted'];
+  const QUALITY = new Set(['Hot', 'Warm', 'Converted']);
+  const OPEN = new Set(['Untouched', 'Uncontacted']);
+  const JUNK = new Set(['Unqualified', 'Duplicate']);
+  const CRM_SRC = [
+    { k: 'n-google', ch: 'Google Ads', color: 'var(--crm-g)', ad: () => googleDaily(), id: 'g_daily' },
+    { k: 'n-meta', ch: 'Meta Ads', color: 'var(--crm-m)', ad: () => metaDaily(), id: 'm_daily' },
+  ];
+  const crmRows = () => rowsOf('crm_leads').map((r) => ({ ...r, source: String(r.source || '').toLowerCase(), leads: num(r.leads) }));
+  const crmFirst = (k) => { const ds = crmRows().filter((r) => r.source === k).map(day).sort(); return ds[0] || null; };
+  const crmStats = (rows) => {
+    const o = { leads: 0, quality: 0, converted: 0, open: 0, junk: 0, stage: {} };
+    rows.forEach((r) => {
+      o.leads += r.leads; o.stage[r.stage] = (o.stage[r.stage] || 0) + r.leads;
+      if (QUALITY.has(r.stage)) o.quality += r.leads;
+      if (r.stage === 'Converted') o.converted += r.leads;
+      if (OPEN.has(r.stage)) o.open += r.leads;
+      if (JUNK.has(r.stage)) o.junk += r.leads;
+    });
+    return o;
+  };
+  // ad spend and platform leads for a source, counted from the day its first tagged lead reached Meritto
+  const adFor = (src, s, e) => {
+    const first = crmFirst(src.k);
+    const from = first && first > s ? first : s;
+    return sumRows(inRange(src.ad(), from, e));
+  };
+  const ratio = (a, b) => (b ? a / b : null);
+  const crmSourceRows = (p) => {
+    const rows = inRange(crmRows(), p.start, p.end);
+    const out = CRM_SRC.map((src) => {
+      const c = crmStats(rows.filter((r) => r.source === src.k));
+      const ad = adFor(src, p.start, p.end);
+      return { src, name: src.k, spend: ad.spend, platform: ad.leads, ...c,
+        matchRate: ratio(c.leads, ad.leads), qRate: ratio(c.quality, c.leads), cpl: ratio(ad.spend, c.leads), cpq: ratio(ad.spend, c.quality) };
+    });
+    const t = out.reduce((a, r) => { ['spend', 'platform', 'leads', 'quality', 'converted', 'open', 'junk'].forEach((k) => { a[k] += r[k]; }); return a; },
+      { name: 'Total', spend: 0, platform: 0, leads: 0, quality: 0, converted: 0, open: 0, junk: 0 });
+    Object.assign(t, { matchRate: ratio(t.leads, t.platform), qRate: ratio(t.quality, t.leads), cpl: ratio(t.spend, t.leads), cpq: ratio(t.spend, t.quality) });
+    return { per: out, total: t, rows };
+  };
+  const pctOrDash = (v) => (v == null ? '—' : d3.format('.0%')(v));
+  const simpleTable = (id, cols, rows, status, totalRow) => {
+    const table = document.getElementById(id);
+    const tr = document.createElement('tr');
+    cols.forEach((c) => { const th = document.createElement('th'); if (c.cls) th.className = c.cls; th.textContent = c.label; tr.appendChild(th); });
+    table.querySelector('thead').replaceChildren(tr);
+    const tb = table.querySelector('tbody');
+    if (status === 'error') { msgRow(tb, cols.length, '', true); return; }
+    if (status !== 'ok') { tb.replaceChildren(); return; }
+    if (!rows.length) { msgRow(tb, cols.length, 'No CRM leads in this period.'); return; }
+    const mk = (r, isTotal) => {
+      const row = document.createElement('tr'); if (isTotal) row.className = 'is-total';
+      cols.forEach((c) => { const v = c.cell(r, isTotal); if (v instanceof Node) { const cell = document.createElement('td'); if (c.cls) cell.className = c.cls; cell.appendChild(v); row.appendChild(cell); } else row.appendChild(td(v, c.cls)); });
+      return row;
+    };
+    tb.replaceChildren(...rows.map((r) => mk(r, false)), ...(totalRow ? [mk(totalRow, true)] : []));
+  };
+  const swatch = (name, color) => { const f = document.createDocumentFragment(); if (color) { const i = document.createElement('span'); i.className = 'sw'; i.style.background = color; f.append(i); } f.append(name); return f; };
+
+  const drawCrm = (p) => {
+    const st = statusOf('crm_leads', 'm_daily', 'g_daily');
+    const cst = statusOf('crm_leads');
+    const { per, total: T, rows } = crmSourceRows(p);
+    const all = crmRows();
+    const pulled = all.map((r) => r.pulled_at).filter(Boolean).sort().pop() || null;
+
+    // KPIs
+    const val = {
+      leads: fmt.int(T.leads), quality: fmt.int(T.quality), converted: fmt.int(T.converted),
+      cpl: fmt.money2(T.cpl), cpq: fmt.money2(T.cpq), open: fmt.int(T.open), match: pctOrDash(T.matchRate),
+    };
+    const g = per[0], m = per[1];
+    const note = {
+      leads: 'n-google ' + fmt.int(g.leads) + ' · n-meta ' + fmt.int(m.leads),
+      quality: T.leads ? pctOrDash(T.qRate) + ' of CRM leads' : '',
+      converted: 'Stage “Converted”',
+      cpl: 'Ad spend ' + fmt.spend(T.spend) + ' ÷ CRM leads',
+      cpq: 'Ad spend ÷ Hot, Warm and Converted',
+      open: T.leads ? pctOrDash(T.open / T.leads) + ' still Untouched or Uncontacted' : '',
+      match: 'CRM ' + fmt.int(T.leads) + ' vs ad platforms ' + fmt.int(T.platform),
+    };
+    document.querySelectorAll('[data-c]').forEach((el) => { settle(el, st); el.textContent = st === 'ok' ? val[el.dataset.c] : '—'; });
+    document.querySelectorAll('[data-cn]').forEach((el) => { el.textContent = st === 'ok' ? note[el.dataset.cn] : ''; });
+
+    // Takeaway + footer
+    const take = document.getElementById('takeaway');
+    if (st === 'ok' && T.leads) take.textContent = 'Meritto received ' + fmt.int(T.leads) + ' leads tagged n-google or n-meta in this period. ' + fmt.int(T.quality) + ' (' + pctOrDash(T.qRate) + ') are Hot, Warm or Converted' + (T.cpq != null ? ', at ' + fmt.money2(T.cpq) + ' of ad spend per quality lead.' : '.');
+    else take.textContent = st === 'ok' ? 'No n-google or n-meta leads in Meritto for the selected period.' : '—';
+    const s = parseDay(p.start || ''), e = parseDay(p.end || '');
+    document.getElementById('foot-period').textContent = 'Prepared by NEXA · ' + (s && e ? niceDay(s) + ' – ' + niceDay(e) : '');
+    document.getElementById('foot-updated').textContent = 'Meritto CRM (n-google, n-meta)' + (pulled ? ' · last pulled ' + pulled : '') + ' · refreshed daily';
+
+    // Insights
+    const ul = document.getElementById('crm-hl');
+    settle(ul, st);
+    if (st === 'error') failLine(ul);
+    else if (st !== 'ok') ul.replaceChildren();
+    else {
+      const out = [];
+      const both = per.filter((r) => r.leads >= 5);
+      if (both.length === 2) {
+        const [a, b] = both.slice().sort((x, y) => (y.qRate || 0) - (x.qRate || 0));
+        const parts = [{ b: a.name }, ' leads qualify best: ', { b: pctOrDash(a.qRate) }, ' are Hot, Warm or Converted, against ', { b: pctOrDash(b.qRate) }, ' for ' + b.name + '.'];
+        if (a.cpq != null && b.cpq != null) {
+          const cheap = a.cpq <= b.cpq ? a : b, dear = cheap === a ? b : a;
+          parts.push(' A quality lead costs ', { b: fmt.money2(cheap.cpq) }, ' on ' + cheap.name + ' and ', { b: fmt.money2(dear.cpq) }, ' on ' + dear.name + '.');
+        }
+        out.push(parts);
+      } else if (both.length === 1) {
+        const a = both[0]; out.push([{ b: a.name }, ' brought ', { b: fmt.int(a.leads) + ' leads' }, ', ' + pctOrDash(a.qRate) + ' of them Hot, Warm or Converted.']);
+      }
+      const cut = isoDay(addDays(today(), -3));
+      const stale = d3.sum(rows.filter((r) => day(r) <= cut && OPEN.has(r.stage)), (r) => r.leads);
+      if (stale > 0) out.push([{ b: fmt.int(stale) + ' leads' }, ' registered more than 3 days ago are still Untouched or Uncontacted (' + pctOrDash(stale / (T.leads || 1)) + ' of the period). Quality rates will change as the admissions team reaches them.']);
+      per.forEach((r) => {
+        if (!r.platform || r.matchRate == null) return;
+        const parts = [r.src.ch + ' reported ', { b: fmt.int(r.platform) + ' leads' }, '; Meritto has ', { b: fmt.int(r.leads) }, ' tagged ' + r.name + ' (' + pctOrDash(r.matchRate) + ').'];
+        if (r.matchRate < 0.7) parts.push(' Check that every lead form passes the ' + r.name + ' source to Meritto.');
+        else if (r.matchRate > 1.3) parts.push(' More CRM leads than platform leads: some may arrive through other forms or be counted after the click window.');
+        out.push(parts);
+      });
+      if (T.leads && T.junk / T.leads >= 0.1) out.push([{ b: fmt.int(T.junk) + ' leads (' + pctOrDash(T.junk / T.leads) + ')' }, ' are Unqualified or Duplicate.']);
+      if (s && e) {
+        const n = d3.timeDay.count(s, e) + 1;
+        const ps = isoDay(addDays(s, -n)), pe = isoDay(addDays(s, -1));
+        const prev = crmStats(inRange(all, ps, pe));
+        if (prev.leads >= 10 && T.leads) {
+          const ch = (a, b) => (b ? (a - b) / b : null);
+          const dl = ch(T.leads, prev.leads), dq = ch(T.quality, prev.quality);
+          const sg = (v) => (v == null ? '—' : (v >= 0 ? '+' : '') + d3.format('.0%')(v));
+          out.push(['Against the previous ' + n + ' days, CRM leads are ', { b: sg(dl) }, ' and quality leads ', { b: sg(dq) }, '.']);
+        }
+      }
+      const cov = (src, f) => { const r = rows.filter((x) => x.source === src); const n = d3.sum(r, (x) => x.leads); return n ? d3.sum(r.filter((x) => x[f]), (x) => x.leads) / n : null; };
+      const cm = cov('n-meta', 'ad'), cg = cov('n-google', 'keyword');
+      if ((cm != null && cm < 0.8) || (cg != null && cg < 0.8)) out.push(['Tracking gaps: ', { b: pctOrDash(cm) }, ' of n-meta leads carry the ad name and ', { b: pctOrDash(cg) }, ' of n-google leads carry the keyword. Leads without these fields cannot be traced to an ad (see the tracking breakdown).']);
+      if (T.converted > 0) out.push([{ b: fmt.int(T.converted) + (T.converted === 1 ? ' lead has' : ' leads have') }, ' reached Converted.']);
+      if (!out.length) out.push(['No n-google or n-meta leads in this period yet.']);
+      ul.replaceChildren(...out.slice(0, 6).map((parts) => { const li = document.createElement('li'); const sp = document.createElement('span'); parts.forEach((x) => { if (typeof x === 'string') sp.append(x); else { const b = document.createElement('b'); b.textContent = x.b; sp.append(b); } }); li.appendChild(sp); return li; }));
+    }
+
+    // Source table
+    simpleTable('crm-src-table', [
+      { label: 'Source', cell: (r, t) => (t ? 'Total' : swatch(r.name + ' · ' + r.src.ch, r.src.color)) },
+      { label: 'Ad spend', cell: (r) => fmt.spend(r.spend) },
+      { label: 'Platform leads', cell: (r) => fmt.int(r.platform) },
+      { label: 'CRM leads', cell: (r) => fmt.int(r.leads) },
+      { label: 'CRM ÷ platform', cell: (r) => pctOrDash(r.matchRate) },
+      { label: 'Hot/Warm/Conv.', cell: (r) => fmt.int(r.quality) },
+      { label: 'Quality rate', cell: (r) => pctOrDash(r.qRate) },
+      { label: 'Converted', cell: (r) => fmt.int(r.converted) },
+      { label: 'Cost / CRM lead', cell: (r) => fmt.money2(r.cpl) },
+      { label: 'Cost / quality lead', cell: (r) => fmt.money2(r.cpq) },
+    ], per, st, T);
+    const best = per.filter((r) => r.quality > 0 && r.cpq != null).sort((a, b) => a.cpq - b.cpq)[0];
+    setInsight('crm-src-insight', st === 'ok' && best ? [{ b: best.name }, ' delivers quality leads (Hot, Warm or Converted) at the lowest cost, ', { b: fmt.money2(best.cpq) }, ' each, from ' + fmt.int(best.quality) + ' of ' + fmt.int(best.leads) + ' CRM leads.'] : null);
+
+    // Stage table (funnel order)
+    const stageNames = [...STAGES, ...[...new Set(rows.map((r) => r.stage))].filter((x) => !STAGES.includes(x))];
+    const stRows = stageNames.map((stg) => {
+      const o = { stage: stg }; CRM_SRC.forEach((src) => { o[src.k] = d3.sum(rows.filter((r) => r.stage === stg && r.source === src.k), (r) => r.leads); });
+      o.total = d3.sum(CRM_SRC, (src) => o[src.k]); return o;
+    }).filter((o) => o.total > 0);
+    const maxT = d3.max(stRows, (o) => o.total) || 1;
+    const shareCell = (o, t) => { if (t) return '100%'; const f = document.createDocumentFragment(); f.append(pctOrDash(T.leads ? o.total / T.leads : null)); const b = document.createElement('span'); b.className = 'nx-stagebar'; b.style.width = Math.max(2, Math.round((o.total / maxT) * 60)) + 'px'; f.append(b); return f; };
+    simpleTable('crm-stage-table', [
+      { label: 'Stage', cell: (o, t) => (t ? 'Total' : o.stage + (QUALITY.has(o.stage) ? ' ★' : '')) },
+      { label: 'n-google', cell: (o) => fmt.int(o['n-google']) },
+      { label: 'n-meta', cell: (o) => fmt.int(o['n-meta']) },
+      { label: 'Total', cell: (o) => fmt.int(o.total) },
+      { label: 'Share', cell: shareCell },
+    ], stRows, cst, { 'n-google': g.leads, 'n-meta': m.leads, total: T.leads });
+
+    // Monthly summary (all history)
+    const months = [...new Set(all.map((r) => day(r).slice(0, 7)))].sort().reverse();
+    const yest = isoDay(today());
+    const mRows = months.map((mo) => {
+      const ms = mo + '-01', me = isoDay(addDays(d3.timeMonth.offset(parseDay(ms), 1), -1));
+      const r = crmSourceRows({ start: ms, end: me < yest ? me : yest });
+      return { month: d3.timeFormat('%B %Y')(parseDay(ms)), g: r.per[0].leads, m: r.per[1].leads, ...r.total };
+    });
+    simpleTable('crm-month-table', [
+      { label: 'Month', cell: (r) => r.month },
+      { label: 'n-google', cell: (r) => fmt.int(r.g) },
+      { label: 'n-meta', cell: (r) => fmt.int(r.m) },
+      { label: 'CRM leads', cell: (r) => fmt.int(r.leads) },
+      { label: 'Hot/Warm/Conv.', cell: (r) => fmt.int(r.quality) },
+      { label: 'Quality rate', cell: (r) => pctOrDash(r.qRate) },
+      { label: 'Converted', cell: (r) => fmt.int(r.converted) },
+      { label: 'Ad spend', cell: (r) => fmt.spend(r.spend) },
+      { label: 'Platform leads', cell: (r) => fmt.int(r.platform) },
+      { label: 'Cost per quality lead', cell: (r) => fmt.money2(r.cpq) },
+    ], mRows, st);
+
+    drawCrmChart(p, cst);
+    drawCrmBreakdown(p);
+    drawCrmStages(rows, cst);
+    drawCrmPlatforms(p);
+    drawCrmSourceTable(p, 'n-google');
+    drawCrmSourceTable(p, 'n-meta');
+
+    document.getElementById('crm-defs').textContent = 'CRM leads are Meritto leads whose campaign source is n-google or n-meta, counted on the date they registered. Stage is each lead’s current stage in Meritto at the last daily pull, so older leads move between stages over time. Quality leads are those at Hot, Warm or Converted. Ad spend and platform leads come from Google Ads (n-google) and Meta Ads (n-meta), counted from the day each source’s first tagged lead reached Meritto (n-meta from ' + (crmFirst('n-meta') ? niceDay(parseDay(crmFirst('n-meta'))) : '—') + ', n-google from ' + (crmFirst('n-google') ? niceDay(parseDay(crmFirst('n-google'))) : '—') + '). Platform leads are Meta instant-form leads and Google Ads website form submissions. Leads from other sources in Meritto (Facebook, Google Ads, Exhibition and others) are not included. No names or contact details are stored: the sheet behind this tab holds counts only.';
+  };
+
+
+  // ---------- CRM: one table per source, by campaign ----------
+  const drawCrmSourceTable = (p, src) => {
+    const k = src === 'n-google' ? 'g' : 'm';
+    const adId = k === 'g' ? 'g_daily' : 'm_daily';
+    const st = statusOf('crm_leads', adId);
+    const NONE = '(no campaign tracked in Meritto)';
+    const m = new Map();
+    const get = (key, name) => { if (!m.has(key)) m.set(key, { name, spend: 0, platform: 0, list: [] }); return m.get(key); };
+    if (st === 'ok') {
+      const f = crmFirst(src); const from = f && f > p.start ? f : p.start;
+      const ad = k === 'g' ? googleDaily() : metaDaily();
+      inRange(ad, from, p.end).forEach((r) => { if (!r.campaign) return; const o = get(normKey(r.campaign), r.campaign); o.spend += num(r.spend); o.platform += num(r.actions_lead); });
+      inRange(crmRows(), p.start, p.end).filter((r) => r.source === src).forEach((r) => {
+        const c = r.campaign || r.utm_campaign; // fall back to the UTM campaign when Meritto has no campaign name
+        get(c ? normKey(c) : '~none', c || NONE).list.push(r);
+      });
+    }
+    const out = [...m.values()].map((o) => {
+      const c = crmStats(o.list); const by = (x) => c.stage[x] || 0;
+      return { name: o.name, spend: o.spend, platform: o.platform, leads: c.leads, quality: c.quality, qRate: ratio(c.quality, c.leads),
+        hot: by('Hot'), warm: by('Warm'), cold: by('Cold'), uncont: by('Uncontacted'), untouched: by('Untouched'), deferred: by('Deferred'), unq: by('Unqualified'), dup: by('Duplicate'), conv: by('Converted'),
+        pCpl: o.platform ? o.spend / o.platform : null, cCpl: c.leads && o.spend ? o.spend / c.leads : null, cpq: c.quality && o.spend ? o.spend / c.quality : null };
+    }).filter((o) => o.spend > 0 || o.leads > 0)
+      .sort((a, b) => (a.name === NONE) - (b.name === NONE) || b.leads - a.leads || b.spend - a.spend);
+    const keys = ['spend', 'platform', 'leads', 'quality', 'hot', 'warm', 'cold', 'uncont', 'untouched', 'deferred', 'unq', 'dup', 'conv'];
+    const T = out.reduce((a, r) => { keys.forEach((x) => { a[x] += r[x]; }); return a; }, Object.fromEntries([['name', 'Total'], ...keys.map((x) => [x, 0])]));
+    Object.assign(T, { qRate: ratio(T.quality, T.leads), pCpl: ratio(T.spend, T.platform), cCpl: ratio(T.spend, T.leads), cpq: ratio(T.spend, T.quality) });
+    const n = (x) => (r) => fmt.int(r[x]);
+    simpleTable('crm-' + k + '-table', [
+      { label: 'Campaign', cell: (r, t) => (t ? 'Total' : r.name) },
+      { label: 'Ad spend', cell: (r) => (r.spend ? fmt.spend(r.spend) : '—') },
+      { label: 'Platform leads', cell: (r) => (r.spend || r.platform ? fmt.int(r.platform) : '—') },
+      { label: 'Platform CPL', cell: (r) => fmt.money2(r.pCpl) },
+      { label: 'CRM leads', cell: n('leads') },
+      { label: 'CRM CPL', cell: (r) => fmt.money2(r.cCpl) },
+      { label: 'Hot', cell: n('hot') }, { label: 'Warm', cell: n('warm') }, { label: 'Cold', cell: n('cold') },
+      { label: 'Uncontacted', cell: n('uncont') }, { label: 'Untouched', cell: n('untouched') }, { label: 'Deferred', cell: n('deferred') },
+      { label: 'Unqualified', cell: n('unq') }, { label: 'Duplicate', cell: n('dup') }, { label: 'Converted', cell: n('conv') },
+      { label: 'Quality rate', cell: (r) => pctOrDash(r.qRate) },
+      { label: 'Cost / quality lead', cell: (r) => fmt.money2(r.cpq) },
+    ], out, st, T);
+    const ok = out.filter((r) => r.name !== NONE && r.leads >= 5);
+    const none = out.find((r) => r.name === NONE);
+    if (st === 'ok' && (ok.length || none)) {
+      const parts = [];
+      if (ok.length) {
+        const best = ok.slice().sort((a, b) => b.qRate - a.qRate)[0];
+        parts.push({ b: best.name }, ' has the best quality rate in ' + src + ': ', { b: pctOrDash(best.qRate) }, ' of ' + fmt.int(best.leads) + ' leads are Hot, Warm or Converted' + (best.cpq != null ? ', at ' + fmt.money2(best.cpq) + ' per quality lead.' : '.'));
+      }
+      const idle = out.filter((r) => r.spend > 0 && r.leads === 0);
+      if (idle.length) parts.push(' ' + idle.length + (idle.length === 1 ? ' campaign spent ' : ' campaigns spent ') + fmt.spend(d3.sum(idle, (r) => r.spend)) + ' with no matching CRM lead.');
+      if (none && T.leads) parts.push(' ' + fmt.int(none.leads) + ' leads (' + pctOrDash(none.leads / T.leads) + ') carry no campaign in Meritto.');
+      setInsight('crm-' + k + '-insight', parts);
+    } else setInsight('crm-' + k + '-insight', null);
+  };
+
+  // ---------- CRM: stage cards and platform-wise CPL ----------
+  const drawCrmStages = (rows, st) => {
+    const tot = d3.sum(rows, (r) => r.leads);
+    const by = (stg, src) => d3.sum(rows.filter((r) => r.stage === stg && (!src || r.source === src)), (r) => r.leads);
+    document.querySelectorAll('[data-cs]').forEach((el) => { settle(el, st); el.textContent = st === 'ok' ? fmt.int(by(el.dataset.cs)) : '—'; });
+    document.querySelectorAll('[data-csn]').forEach((el) => {
+      const k = el.dataset.csn;
+      el.textContent = st === 'ok' && tot ? pctOrDash(by(k) / tot) + ' · n-google ' + fmt.int(by(k, 'n-google')) + ' · n-meta ' + fmt.int(by(k, 'n-meta')) : '';
+    });
+  };
+  // platform key for a CRM row and for ad-platform rows
+  const crmPlat = (r) => {
+    if (r.source === 'n-meta') return r.platform === 'Facebook' ? 'Facebook' : r.platform === 'Instagram' ? 'Instagram' : r.platform ? 'Meta – ' + r.platform : 'Meta – platform not tracked';
+    return r.network === 'Google Search' ? 'Google Search' : r.network === 'Performance Max' ? 'Google Performance Max' : r.network ? 'Google – ' + r.network : 'Google – network not tracked';
+  };
+  const adPlat = (src, r) => {
+    if (src === 'n-meta') { const v = String(r.publisher_platform || '').toLowerCase(); return v === 'facebook' ? 'Facebook' : v === 'instagram' ? 'Instagram' : 'Meta – ' + (v ? v.replace(/_/g, ' ') : 'other'); }
+    const t = String(r.campaign_type || '').toUpperCase();
+    return t === 'SEARCH' ? 'Google Search' : t === 'PERFORMANCE_MAX' ? 'Google Performance Max' : 'Google – ' + (t ? t.replace(/_/g, ' ').toLowerCase() : 'other');
+  };
+  const drawCrmPlatforms = (p) => {
+    const st = statusOf('crm_leads', 'm_platform_daily', 'g_daily');
+    const rows = inRange(crmRows(), p.start, p.end);
+    const m = new Map();
+    const get = (src, plat) => { const k = src + '|' + plat; if (!m.has(k)) m.set(k, { source: src, name: plat, spend: 0, platform: 0, list: [] }); return m.get(k); };
+    if (st === 'ok') {
+      const clamp = (src) => { const f = crmFirst(src); return f && f > p.start ? f : p.start; };
+      inRange(rowsOf('m_platform_daily'), clamp('n-meta'), p.end).forEach((r) => { const o = get('n-meta', adPlat('n-meta', r)); o.spend += num(r.spend); o.platform += num(r.actions_lead); });
+      inRange(googleDaily(), clamp('n-google'), p.end).forEach((r) => { const o = get('n-google', adPlat('n-google', r)); o.spend += num(r.spend); o.platform += num(r.actions_lead); });
+      rows.forEach((r) => get(r.source, crmPlat(r)).list.push(r));
+    }
+    const out = [...m.values()].map((o) => {
+      const c = crmStats(o.list); const by = (stg) => c.stage[stg] || 0;
+      return { ...o, leads: c.leads, quality: c.quality, qRate: ratio(c.quality, c.leads), uncont: by('Uncontacted'), deferred: by('Deferred'), unq: by('Unqualified'),
+        pCpl: o.platform ? o.spend / o.platform : null, cCpl: c.leads && o.spend ? o.spend / c.leads : null, cpq: c.quality && o.spend ? o.spend / c.quality : null };
+    }).filter((o) => o.spend > 0 || o.leads > 0);
+    const T = out.reduce((a, r) => { ['spend', 'platform', 'leads', 'quality', 'uncont', 'deferred', 'unq'].forEach((k) => { a[k] += r[k]; }); return a; }, { name: 'Total', spend: 0, platform: 0, leads: 0, quality: 0, uncont: 0, deferred: 0, unq: 0 });
+    Object.assign(T, { qRate: ratio(T.quality, T.leads), pCpl: ratio(T.spend, T.platform), cCpl: ratio(T.spend, T.leads), cpq: ratio(T.spend, T.quality) });
+    out.sort((a, b) => (a.source + (a.spend ? 0 : 1) + String(-a.spend).padStart(12, '0')).localeCompare(b.source + (b.spend ? 0 : 1) + String(-b.spend).padStart(12, '0')) || b.spend - a.spend);
+    simpleTable('crm-plat-table', [
+      { label: 'Platform', cell: (r, t) => (t ? 'Total' : swatch(r.name, (CRM_SRC.find((x) => x.k === r.source) || {}).color)) },
+      { label: 'Ad spend', cell: (r) => (r.spend ? fmt.spend(r.spend) : '—') },
+      { label: 'Platform leads', cell: (r) => (r.spend || r.platform ? fmt.int(r.platform) : '—') },
+      { label: 'Platform CPL', cell: (r) => fmt.money2(r.pCpl) },
+      { label: 'CRM leads', cell: (r) => fmt.int(r.leads) },
+      { label: 'CRM CPL', cell: (r) => fmt.money2(r.cCpl) },
+      { label: 'Hot/Warm/Conv.', cell: (r) => fmt.int(r.quality) },
+      { label: 'Cost / quality lead', cell: (r) => fmt.money2(r.cpq) },
+      { label: 'Uncontacted', cell: (r) => fmt.int(r.uncont) },
+      { label: 'Deferred', cell: (r) => fmt.int(r.deferred) },
+      { label: 'Unqualified', cell: (r) => fmt.int(r.unq) },
+    ], out, st, T);
+    const ok = out.filter((r) => r.spend > 0 && r.leads >= 5 && r.cCpl != null);
+    if (st === 'ok' && ok.length >= 2) {
+      const best = ok.slice().sort((a, b) => a.cCpl - b.cCpl)[0], worst = ok.slice().sort((a, b) => b.cCpl - a.cCpl)[0];
+      const untracked = d3.sum(out.filter((r) => /not tracked/.test(r.name)), (r) => r.leads);
+      const parts = [{ b: best.name }, ' has the lowest CRM CPL at ', { b: fmt.money2(best.cCpl) }, ' (platform CPL ' + fmt.money2(best.pCpl) + '); ', { b: worst.name }, ' is highest at ', { b: fmt.money2(worst.cCpl) }, '.'];
+      if (untracked) parts.push(' ' + fmt.int(untracked) + ' CRM leads have no platform in Meritto, so platform CRM CPLs are higher than true cost until tracking is fixed.');
+      setInsight('crm-plat-insight', parts);
+    } else setInsight('crm-plat-insight', null);
+  };
+
+  // ---------- CRM tracking breakdown ----------
+  let crmDim = 'campaign';
+  SORTS['crm-bd-table'] = { k: 'leads', dir: 'desc' };
+  const DIMS = {
+    campaign: { label: 'Campaign', title: 'campaign' },
+    ad_group: { label: 'Ad set / ad group', title: 'ad set and ad group' },
+    ad: { label: 'Ad', title: 'ad' },
+    keyword: { label: 'Keyword', title: 'keyword', only: 'n-google' },
+    platform: { label: 'Platform', title: 'platform' },
+    placement: { label: 'Placement', title: 'placement' },
+    network: { label: 'Network', title: 'Google network', only: 'n-google' },
+    match_type: { label: 'Match type', title: 'keyword match type', only: 'n-google' },
+    device: { label: 'Device', title: 'device', only: 'n-google' },
+    utm_campaign: { label: 'UTM campaign', title: 'UTM campaign' },
+  };
+  // ad spend by the same name, so cost per quality lead can be shown where the CRM value matches an ad-platform name
+  const spendIds = { campaign: ['m_daily', 'g_daily'], ad_group: ['m_ads_daily', 'g_adgroups_daily'], ad: ['m_ads_daily', 'g_ads_daily'], keyword: ['g_keywords_daily'] };
+  const normKey = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const spendMap = (dim, p) => {
+    const m = new Map();
+    const put = (src, name, v) => { if (!name) return; const k = src + '|' + normKey(name); m.set(k, (m.get(k) || 0) + num(v)); };
+    const R = (id) => inRange(rowsOf(id), p.start, p.end);
+    if (dim === 'campaign') { R('m_daily').forEach((r) => put('n-meta', r.campaign, r.spend)); R('g_daily').forEach((r) => put('n-google', r.campaign, r.spend)); }
+    if (dim === 'ad_group') { R('m_ads_daily').forEach((r) => put('n-meta', r.adset_name, r.spend)); R('g_adgroups_daily').forEach((r) => put('n-google', r.ad_group_name, r.spend)); }
+    if (dim === 'ad') { R('m_ads_daily').forEach((r) => put('n-meta', r.ad_name, r.spend)); R('g_ads_daily').forEach((r) => put('n-google', 'Ad ' + r.ad_id, r.spend)); }
+    if (dim === 'keyword') R('g_keywords_daily').forEach((r) => put('n-google', r.keyword_text, r.spend));
+    return m;
+  };
+  document.getElementById('crm-dims').addEventListener('click', (e) => { const b = e.target.closest('[data-dim]'); if (b) { crmDim = b.dataset.dim; draw(); } });
+
+  const drawCrmBreakdown = (p) => {
+    const D = DIMS[crmDim];
+    document.querySelectorAll('#crm-dims [data-dim]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dim === crmDim)));
+    document.getElementById('crm-bd-title').textContent = 'CRM lead quality by ' + D.title;
+    const sIds = spendIds[crmDim] || [];
+    setSrc('crm-bd-wrap', ['crm_leads', ...sIds]);
+    const st = statusOf('crm_leads', ...sIds);
+    const rows = inRange(crmRows(), p.start, p.end);
+    const scope = rows.filter((r) => !D.only || r.source === D.only);
+    const tracked = scope.filter((r) => r[crmDim]);
+    const sm = st === 'ok' && sIds.length ? spendMap(crmDim, p) : null;
+    const g = new Map();
+    tracked.forEach((r) => {
+      const k = r.source + '|' + r[crmDim];
+      const o = g.get(k) || { source: r.source, name: r[crmDim], list: [] };
+      o.list.push(r); g.set(k, o);
+    });
+    const out = [...g.values()].map((o) => {
+      const c = crmStats(o.list);
+      const sk = o.source + '|' + normKey(o.name); const spend = sm && sm.has(sk) ? sm.get(sk) : null;
+      return { source: o.source, name: o.name, leads: c.leads, quality: c.quality, qRate: ratio(c.quality, c.leads), converted: c.converted,
+        junk: c.junk, junkRate: ratio(c.junk, c.leads), open: c.open, openRate: ratio(c.open, c.leads), spend, cpq: spend != null && c.quality ? spend / c.quality : null };
+    });
+    const nScope = d3.sum(scope, (r) => r.leads), nTracked = d3.sum(tracked, (r) => r.leads);
+    document.getElementById('crm-bd-note').textContent = 'From the GTM/UTM fields Meritto stores on each lead. ' + fmt.int(nTracked) + ' of ' + fmt.int(nScope) + (D.only ? ' ' + D.only : '') + ' leads in this period (' + pctOrDash(ratio(nTracked, nScope)) + ') carry a ' + D.title + ' value; the rest are left out. Click a column to sort.';
+    const cols = [
+      { k: 'name', label: D.label, text: true, cell: (r) => r.name },
+      { k: 'source', label: 'Source', text: true, cls: 'sec', cell: (r) => swatch(r.source, (CRM_SRC.find((x) => x.k === r.source) || {}).color) },
+      { k: 'leads', label: 'CRM leads', cell: (r) => fmt.int(r.leads) },
+      { k: 'quality', label: 'Hot/Warm/Conv.', cell: (r) => fmt.int(r.quality) },
+      { k: 'qRate', label: 'Quality rate', cell: (r) => pctOrDash(r.qRate) },
+      { k: 'junkRate', label: 'Unqualified/dup.', cell: (r) => pctOrDash(r.junkRate) },
+      { k: 'openRate', label: 'Not contacted', cell: (r) => pctOrDash(r.openRate) },
+      ...(sIds.length ? [{ k: 'spend', label: 'Ad spend', cell: (r) => (r.spend == null ? '—' : fmt.spend(r.spend)) }, { k: 'cpq', label: 'Cost / quality lead', cell: (r) => fmt.money2(r.cpq) }] : []),
+    ];
+    if (!SORTS['crm-bd-table']) SORTS['crm-bd-table'] = { k: 'leads', dir: 'desc' };
+    const sortSt = sortOf('crm-bd-table');
+    if (!cols.some((c) => c.k === sortSt.k)) { sortSt.k = 'leads'; sortSt.dir = 'desc'; }
+    renderTable('crm-bd-table', cols, out, st, { limit: 200, empty: 'No ' + D.title + ' values on CRM leads in this period.' });
+    // insight: best quality rate among values with enough leads, and the weakest
+    const ok = out.filter((r) => r.leads >= 8);
+    if (st === 'ok' && ok.length >= 2) {
+      const best = ok.slice().sort((a, b) => b.qRate - a.qRate)[0], worst = ok.slice().sort((a, b) => a.qRate - b.qRate)[0];
+      const parts = [{ b: best.name }, ' (' + best.source + ') has the best quality rate among ' + D.title + 's with 8+ leads: ', { b: pctOrDash(best.qRate) }, ' of ' + fmt.int(best.leads) + ' leads are Hot, Warm or Converted'];
+      if (worst !== best) parts.push('; ', { b: worst.name }, ' is lowest at ', { b: pctOrDash(worst.qRate) }, ' of ' + fmt.int(worst.leads) + '.');
+      else parts.push('.');
+      setInsight('crm-bd-insight', parts);
+    } else setInsight('crm-bd-insight', null);
+  };
+
+  const drawCrmChart = (p, cst) => {
+    const box = document.getElementById('crm-chart');
+    settle(box, cst);
+    if (cst === 'error') { failLine(box); return; }
+    if (cst !== 'ok') { box.replaceChildren(); return; }
+    const s = parseDay(p.start || ''), e = parseDay(p.end || '');
+    if (!s || !e) { box.replaceChildren(); return; }
+    const days = d3.timeDay.range(s, addDays(e, 1)).map(isoDay);
+    const rows = inRange(crmRows(), p.start, p.end);
+    const pts = days.map((d) => {
+      const r = rows.filter((x) => day(x) === d);
+      const o = { date: d, q: d3.sum(r.filter((x) => QUALITY.has(x.stage)), (x) => x.leads) };
+      CRM_SRC.forEach((src) => { o[src.k] = d3.sum(r.filter((x) => x.source === src.k), (x) => x.leads); });
+      o.total = o['n-google'] + o['n-meta'];
+      return o;
+    });
+    const W = Math.max(280, box.clientWidth || 600), H = 260;
+    const svg = d3.create('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+    const tip = document.createElement('div'); tip.className = 'nx-tip';
+    box.replaceChildren(svg.node(), tip);
+    const y = d3.scaleLinear([0, d3.max(pts, (d) => d.total) || 1], [H - 28, 12]).nice();
+    const ticks = y.ticks(4);
+    const ml = 36, mr = 8;
+    const yax = svg.append('g').attr('class', 'nx-axis');
+    ticks.forEach((t) => yax.append('text').attr('x', ml - 8).attr('y', y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(d3.format(',')(t)));
+    const grid = svg.insert('g', ':first-child');
+    ticks.forEach((t) => grid.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', 'var(--cds-chart-grid)'));
+    const x = d3.scaleBand(days, [ml, W - mr]).paddingInner(days.length > 60 ? 0.15 : 0.3).paddingOuter(0.1);
+    const step = Math.max(1, Math.ceil(days.length / Math.max(2, Math.floor((W - ml) / 70))));
+    const xax = svg.append('g').attr('class', 'nx-axis');
+    days.forEach((d, i) => { if (i % step === 0) xax.append('text').attr('x', x(d) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').text(shortDay(parseDay(d))); });
+    svg.append('line').attr('x1', ml).attr('x2', W - mr).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-axis)');
+    const bw = Math.min(32, x.bandwidth());
+    const marks = svg.append('g');
+    const gap = 2;
+    pts.forEach((d) => {
+      const g = d['n-google'], m = d['n-meta'];
+      const x0 = x(d.date) + (x.bandwidth() - bw) / 2;
+      const gTop = y(g), mTop = y(g + m);
+      const rr = Math.min(4, bw / 2);
+      if (g > 0) marks.append('path').attr('d', barPath(x0, gTop, bw, y(0) - gTop, m > 0 ? 0 : rr)).attr('fill', 'var(--crm-g)').attr('data-d', d.date);
+      if (m > 0) { const h = Math.max(0, (g > 0 ? gTop - gap : y(0)) - mTop); marks.append('path').attr('d', barPath(x0, mTop, bw, h, rr)).attr('fill', 'var(--crm-m)').attr('data-d', d.date); }
+    });
+    const hover = (i) => marks.selectAll('path').attr('opacity', function () { return i == null ? 1 : this.getAttribute('data-d') === days[i] ? 1 : 0.45; });
+    svg.append('rect').attr('x', ml).attr('y', 0).attr('width', W - ml - mr).attr('height', H - 20).attr('fill', 'transparent')
+      .on('mousemove', (ev) => {
+        const [mx] = d3.pointer(ev);
+        const i = Math.max(0, Math.min(days.length - 1, Math.floor((mx - ml - x.step() * x.paddingOuter()) / x.step())));
+        const d = pts[i]; hover(i);
+        tip.replaceChildren();
+        const line = (t, b) => { const l = document.createElement('div'); if (b != null) { const bb = document.createElement('b'); bb.textContent = b; l.append(t + ' ', bb); } else { l.className = 'd'; l.textContent = t; } tip.appendChild(l); };
+        line(niceDay(parseDay(d.date)));
+        line('n-google', fmt.int(d['n-google'])); line('n-meta', fmt.int(d['n-meta'])); line('Hot/Warm/Converted', fmt.int(d.q));
+        const bx = x(d.date) + x.bandwidth() / 2;
+        tip.style.left = Math.min(Math.max(0, (bx / W) * box.clientWidth - 70), box.clientWidth - 150) + 'px';
+        tip.style.top = '8px'; tip.style.opacity = 1;
+      })
+      .on('mouseleave', () => { hover(null); tip.style.opacity = 0; });
+  };
+  // bar with only the top corners rounded (data end), anchored on the baseline
+  const barPath = (x0, y0, w, h, r) => {
+    if (h <= 0) return '';
+    r = Math.min(r, h, w / 2);
+    return `M${x0},${y0 + h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + h}Z`;
+  };
+
   dash.onData(draw);
   const hash = location.hash.slice(1);
-  if (CH[hash] && hash !== 'overview') showTab(hash); else dash.setLink('overview');
+  if ((CH[hash] || hash === 'crm') && hash !== 'overview') showTab(hash); else dash.setLink('overview');
 })();
 </script>
 
