@@ -10,6 +10,10 @@ const GA4_FORM = 'American University of Ras Al Khaimah - GA4 (web) website form
 const GADS_FORM = 'Gads - Submit lead form';
 const SWITCH_DATE = '2026-10-26';             // the account switched form tracking from GA4 to the Google Ads tag on this day
 const TZ_OFFSET_HOURS = 4;                    // dates are counted in UAE time (UTC+4)
+// Meritto CRM leads (n-google / n-meta), one row per group of identical leads: registration date, source, current stage
+// and the GTM/UTM tracking fields Meritto stores. Written daily to Google Sheet "AURAK – Meritto CRM Leads (n-google, n-meta)",
+// tab "Lead tracking", and read through Windsor.ai's Google Sheets connector. No names or contact details are in the sheet.
+const CRM_SHEET_ACCOUNT = process.env.CRM_SHEET_ACCOUNT || '1Jw9JCEZtPaXjPQr_eLvgNfnLS-rzUiu9yTOcYyRoGwc-489633914';
 
 const ymd = (d) => d.toISOString().slice(0, 10);
 const today = () => ymd(new Date(Date.now() + TZ_OFFSET_HOURS * 3600e3));
@@ -17,13 +21,13 @@ const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function windsor(connector, fields, { from = START, to, filter } = {}) {
+async function windsor(connector, fields, { from = START, to, filter, account } = {}) {
   const u = new URL('https://connectors.windsor.ai/' + connector);
   u.searchParams.set('api_key', process.env.WINDSOR_API_KEY);
   u.searchParams.set('fields', fields.join(','));
   u.searchParams.set('date_from', from);
   u.searchParams.set('date_to', to || today());
-  u.searchParams.set('select_accounts', connector === 'facebook' ? META_ACCOUNT : GOOGLE_ACCOUNT);
+  u.searchParams.set('select_accounts', account || (connector === 'facebook' ? META_ACCOUNT : GOOGLE_ACCOUNT));
   if (filter) u.searchParams.set('filter', JSON.stringify(filter));
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch(u);
@@ -74,7 +78,31 @@ const recentOrActive = (rows) => { const cut = addDays(today(), -90); return row
 const META_UAE = { 'Abu Dhabi': 'Abu Dhabi', Dubai: 'Dubai', 'Emirate of Sharjah': 'Sharjah', 'Emirate of Ajman': 'Ajman', Fujairah: 'Fujairah', 'Ras al-Khaimah': 'Ras Al Khaimah', 'Umm al-Quwain': 'Umm Al Quwain' };
 const GOOGLE_UAE_FIX = { 'Emirate of Umm Al Quwain': 'Umm Al Quwain' };
 
+// Sheet columns arrive as Windsor field ids: "Registration date" -> registration_date, and so on
+const CRM_COLS = {
+  registration_date: 'date', lead_source: 'source', utm_medium: 'medium', utm_campaign: 'utm_campaign', stage: 'stage',
+  platform: 'platform', campaign: 'campaign', ad_set_or_ad_group: 'ad_group', ad_name_or_ad_id: 'ad', keyword: 'keyword',
+  match_type: 'match_type', network: 'network', placement: 'placement', device: 'device', pulled_at: 'pulled_at', leads: 'leads',
+};
+async function crmLeads() {
+  const rows = await windsor('googlesheets', Object.keys(CRM_COLS), { account: CRM_SHEET_ACCOUNT });
+  const out = new Map();
+  for (const r of rows) {
+    const o = {};
+    for (const [f, k] of Object.entries(CRM_COLS)) o[k] = r[f] == null ? '' : String(r[f]).trim();
+    o.date = o.date.slice(0, 10); o.source = o.source.toLowerCase(); o.stage = o.stage || '(blank)';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(o.date) || !o.source) continue;
+    const n = num(r.leads);
+    const { leads, pulled_at, ...dims } = o;
+    const k = JSON.stringify(dims);
+    const cur = out.get(k) || { ...dims, pulled_at: '', leads: 0 };
+    cur.leads += n; if (pulled_at > cur.pulled_at) cur.pulled_at = pulled_at; out.set(k, cur);
+  }
+  return [...out.values()].filter((o) => o.leads > 0);
+}
+
 const BUILDERS = {
+  crm_leads: crmLeads,
   m_daily: async () => metaRows(await windsor('facebook', ['date', 'campaign', 'spend', 'impressions', 'clicks', 'link_clicks', 'actions_lead']), ['date', 'campaign'], ['spend', 'impressions', 'clicks', 'link_clicks', 'actions_lead']),
   m_ads_daily: async () => metaRows(await windsor('facebook', ['date', 'campaign', 'adset_name', 'ad_name', 'ad_id', 'spend', 'impressions', 'clicks', 'link_clicks', 'actions_lead']), ['date', 'campaign', 'adset_name', 'ad_name', 'ad_id'], ['spend', 'impressions', 'clicks', 'link_clicks', 'actions_lead']),
   m_platform_daily: async () => metaRows(await windsor('facebook', ['date', 'campaign', 'publisher_platform', ...META_METS]), ['date', 'campaign', 'publisher_platform'], META_METS),
