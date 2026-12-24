@@ -29,7 +29,7 @@ async function windsor(connector, fields, { from = START, to, filter, account, f
   u.searchParams.set('date_to', to || today());
   u.searchParams.set('select_accounts', account || (connector === 'facebook' ? META_ACCOUNT : GOOGLE_ACCOUNT));
   if (filter) u.searchParams.set('filter', JSON.stringify(filter));
-  if (fresh) u.searchParams.set('force_refresh', 'true');
+  if (fresh) { u.searchParams.set('refresh_since', '3d'); u.searchParams.set('refresh_interval', '15min'); }
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch(u);
     const text = await r.text();
@@ -86,15 +86,17 @@ const CRM_COLS = {
   match_type: 'match_type', network: 'network', placement: 'placement', device: 'device', pulled_at: 'pulled_at', leads: 'leads',
 };
 async function crmLeads() {
-  // The sheet is cleared and rewritten on every pull. Windsor.ai keeps rows older than 3 days in its cache, so a copy taken
-  // mid-write would stay incomplete: always bypass that cache. ("partial" would only re-read the last 3 days.)
+  // The sheet is cleared and rewritten on every pull, and Windsor.ai saves the result of each exact request, so a copy taken
+  // mid-write keeps coming back. Windsor.ai returns every row of this sheet whatever the dates are, so a start date that
+  // changes each minute makes every request a new one and always reads the current sheet.
   const fields = Object.keys(CRM_COLS);
+  const from = addDays(START, -(Math.floor(Date.now() / 60e3) % 2000));
   let rows;
   try {
-    rows = await windsor('googlesheets', fields, { account: CRM_SHEET_ACCOUNT, fresh: true });
+    rows = await windsor('googlesheets', fields, { from, account: CRM_SHEET_ACCOUNT, fresh: true });
   } catch (e) {
-    console.warn('CRM fresh read failed, using the Windsor.ai cache:', String((e && e.message) || e));
-    rows = await windsor('googlesheets', fields, { account: CRM_SHEET_ACCOUNT });
+    console.warn('CRM read with refresh settings failed, retrying without them:', String((e && e.message) || e));
+    rows = await windsor('googlesheets', fields, { from, account: CRM_SHEET_ACCOUNT });
   }
   const out = new Map();
   for (const r of rows) {
