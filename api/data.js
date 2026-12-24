@@ -21,7 +21,7 @@ const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function windsor(connector, fields, { from = START, to, filter, account } = {}) {
+async function windsor(connector, fields, { from = START, to, filter, account, fresh } = {}) {
   const u = new URL('https://connectors.windsor.ai/' + connector);
   u.searchParams.set('api_key', process.env.WINDSOR_API_KEY);
   u.searchParams.set('fields', fields.join(','));
@@ -29,6 +29,7 @@ async function windsor(connector, fields, { from = START, to, filter, account } 
   u.searchParams.set('date_to', to || today());
   u.searchParams.set('select_accounts', account || (connector === 'facebook' ? META_ACCOUNT : GOOGLE_ACCOUNT));
   if (filter) u.searchParams.set('filter', JSON.stringify(filter));
+  if (fresh) u.searchParams.set('force_refresh', 'true');
   for (let attempt = 0; attempt < 4; attempt++) {
     const r = await fetch(u);
     const text = await r.text();
@@ -85,7 +86,16 @@ const CRM_COLS = {
   match_type: 'match_type', network: 'network', placement: 'placement', device: 'device', pulled_at: 'pulled_at', leads: 'leads',
 };
 async function crmLeads() {
-  const rows = await windsor('googlesheets', Object.keys(CRM_COLS), { account: CRM_SHEET_ACCOUNT });
+  // The sheet is cleared and rewritten on every pull. Windsor.ai keeps rows older than 3 days in its cache, so a copy taken
+  // mid-write would stay incomplete: always bypass that cache. ("partial" would only re-read the last 3 days.)
+  const fields = Object.keys(CRM_COLS);
+  let rows;
+  try {
+    rows = await windsor('googlesheets', fields, { account: CRM_SHEET_ACCOUNT, fresh: true });
+  } catch (e) {
+    console.warn('CRM fresh read failed, using the Windsor.ai cache:', String((e && e.message) || e));
+    rows = await windsor('googlesheets', fields, { account: CRM_SHEET_ACCOUNT });
+  }
   const out = new Map();
   for (const r of rows) {
     const o = {};
