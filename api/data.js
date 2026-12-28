@@ -1,7 +1,7 @@
 // AURAK dashboard data API (Vercel serverless function).
 // GET /api/data?id=<dataset>  ->  { updated, cols: [...], rows: [[...], ...] }
 // Pulls live data from the Windsor.ai REST API with the WINDSOR_API_KEY environment variable,
-// so the key never reaches the browser. Responses are cached at Vercel's edge for 1 hour.
+// so the key never reaches the browser. Responses are cached at Vercel's edge for 1 hour (CRM leads: 5 minutes).
 
 const META_ACCOUNT = '223669678828377';      // Meta Ads: AURAK OFFICIAL
 const GOOGLE_ACCOUNT = '910-087-3362';        // Google Ads: AURAK New Account
@@ -85,12 +85,12 @@ const CRM_COLS = {
   platform: 'platform', campaign: 'campaign', ad_set_or_ad_group: 'ad_group', ad_name_or_ad_id: 'ad', keyword: 'keyword',
   match_type: 'match_type', network: 'network', placement: 'placement', device: 'device', pulled_at: 'pulled_at', leads: 'leads',
 };
-async function crmLeads() {
+async function readCrmSheet(attempt = 0) {
   // The sheet is cleared and rewritten on every pull, and Windsor.ai saves the result of each exact request, so a copy taken
   // mid-write keeps coming back. Windsor.ai returns every row of this sheet whatever the dates are, so a start date that
-  // changes each minute makes every request a new one and always reads the current sheet.
+  // changes each minute, and on each retry, makes every request a new one and always reads the current sheet.
   const fields = Object.keys(CRM_COLS);
-  const from = addDays(START, -(Math.floor(Date.now() / 60e3) % 2000));
+  const from = addDays(START, -((Math.floor(Date.now() / 60e3) * 3 + attempt) % 6000));
   let rows;
   try {
     rows = await windsor('googlesheets', fields, { from, account: CRM_SHEET_ACCOUNT, fresh: true });
@@ -98,6 +98,33 @@ async function crmLeads() {
     console.warn('CRM read with refresh settings failed, retrying without them:', String((e && e.message) || e));
     rows = await windsor('googlesheets', fields, { from, account: CRM_SHEET_ACCOUNT });
   }
+  return rows;
+}
+
+// A pull clears the sheet and writes it back in blocks, oldest leads first, so a read during a pull is cut short.
+// Returns the reason when a read looks cut short, otherwise null.
+function crmIncomplete(rows, now = Date.now()) {
+  const pulled = rows.map((r) => String(r.pulled_at || '').trim()).filter(Boolean).sort().pop();
+  if (!pulled) return 'no "Pulled at" time in the sheet';
+  const m = pulled.match(/^(\d{4}-\d{2}-\d{2}) (\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const ageMin = (now - (Date.parse(`${m[1]}T${m[2].padStart(2, '0')}:${m[3]}:00Z`) - TZ_OFFSET_HOURS * 3600e3)) / 60e3;
+  const last = rows.map((r) => String(r.registration_date || '').slice(0, 10)).sort().pop();
+  // Only just after a pull: later on, a gap is real (for example when campaigns are paused)
+  if (ageMin < 90 && last < addDays(m[1], -2)) return `pulled ${m[1]} but the latest lead is ${last}`;
+  return null;
+}
+
+async function crmLeads() {
+  let rows, why;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await sleep(6000);
+    rows = await readCrmSheet(attempt);
+    why = crmIncomplete(rows);
+    if (!why) break;
+    console.warn('CRM sheet read is incomplete:', why);
+  }
+  if (why) throw new Error('The CRM sheet is being updated. Please reload in a few minutes.');
   const out = new Map();
   for (const r of rows) {
     const o = {};
@@ -216,7 +243,8 @@ export default async function handler(req, res) {
     const rows = await build();
     const cols = []; const seen = new Set();
     for (const r of rows) for (const k of Object.keys(r)) if (!seen.has(k)) { seen.add(k); cols.push(k); }
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    // CRM leads: 5 minutes and never an expired copy, so the tab follows the sheet closely
+    res.setHeader('Cache-Control', id === 'crm_leads' ? 'public, s-maxage=300' : 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).json({ updated: new Date().toISOString(), cols, rows: rows.map((r) => cols.map((c) => (r[c] === undefined ? null : r[c]))) });
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');

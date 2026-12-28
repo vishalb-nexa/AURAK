@@ -29,6 +29,7 @@ The Windsor.ai account behind the key must have the Meta account **AURAK OFFICIA
 
 - Every dataset request goes to `/api/data?id=...`, which calls Windsor.ai and returns the rows.
 - Vercel's CDN caches each response for **1 hour** (`s-maxage=3600`) and serves the previous copy while refreshing (`stale-while-revalidate`). So the numbers are at most about an hour old, and Windsor.ai is called at most a few dozen times an hour no matter how many people view the page.
+- **CRM leads** are cached for 5 minutes only. If the CRM sheet is read while a pull is still writing it, the incomplete copy is rejected and never cached.
 - To change the freshness, edit the `Cache-Control` line at the bottom of `api/data.js` (for example `s-maxage=900` for 15 minutes). Windsor.ai's own sync from Meta/Google is controlled in Windsor (by default every few hours).
 - The first visit after a deploy can take 10–40 seconds while the caches fill; later visits are fast.
 
